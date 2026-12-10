@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sci-ya · Science Lab Assistant</title>
+<meta name="claude:search" content="Sci-ya is a voice-enabled lab custodian assistant for the Science Laboratory of Labas Senior High School. Ask it where a material or apparatus is and which cabinet it is stored in. It shows a Gemini-style glowing animated orb that reacts while listening, thinking and speaking.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--fg:#0b2a5b;--mut:#5b7aa8;--card:#f1f6ff;--line:#d3e3fb;--a:#1a73e8;--b:#4a9bff;--c:#8ec5ff;--d:#0b57d0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 'Lexend',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 8px;background:#fff}
+h1{margin:0;font-size:22px;color:var(--a)}
+header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+#stage{position:relative;height:215px;display:flex;align-items:center;justify-content:center;flex:none}
+#orb{display:block;width:200px;height:200px;animation:none}
+#orb i{position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(from 0deg,#4285f4,#9b72f2,#ea4a8b,#ff7a45,#fbbc04,#34a853,#4285f4);filter:blur(9px);opacity:.9;animation:spin 6s linear infinite}
+#orb i+i{inset:6px;filter:blur(3px);opacity:1;animation-duration:3.5s;animation-direction:reverse;background:radial-gradient(circle at 25% 30%,#4285f4 0,transparent 55%),radial-gradient(circle at 78% 30%,#ea4a8b 0,transparent 55%),radial-gradient(circle at 70% 82%,#fbbc04 0,transparent 55%),radial-gradient(circle at 28% 78%,#34a853 0,transparent 55%),#9b72f2}
+#orb b{position:absolute;inset:26px;border-radius:50%;background:var(--bg);opacity:.0}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}
+@keyframes think{0%,100%{transform:scale(.92)}50%{transform:scale(1.05)}}
+#orb.listening{animation:pulse 1.2s ease-in-out infinite}
+#orb.listening i{animation-duration:2s}
+#orb.thinking{animation:think .8s ease-in-out infinite}
+#orb.thinking i{animation-duration:1s}
+#orb.speaking{animation:pulse .55s ease-in-out infinite}
+#orb.speaking i{animation-duration:1.4s}
+#bars{position:absolute;bottom:6px;display:flex;gap:5px;height:30px;align-items:center;opacity:0;transition:opacity .3s}
+#bars.on{opacity:1}
+#bars span{width:5px;border-radius:3px;background:var(--a);height:6px;animation:bar 0.9s ease-in-out infinite}
+#bars span:nth-child(2){animation-delay:.1s}#bars span:nth-child(3){animation-delay:.2s}#bars span:nth-child(4){animation-delay:.3s}#bars span:nth-child(5){animation-delay:.15s}
+@keyframes bar{0%,100%{height:6px}50%{height:28px}}
+#status{text-align:center;color:var(--mut);font-size:13px;min-height:20px;padding:0 16px}
+#chat{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:86%;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);white-space:pre-wrap}
+.m.u{align-self:flex-end;background:var(--a);color:#fff;border:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 8px}
+.chips button{font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+form{display:flex;gap:8px;padding:8px 16px 14px}
+input{font-family:inherit;flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:999px;padding:12px 16px;font-size:16px;outline:none}
+input:focus{border-color:var(--b)}
+.btn{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;color:#fff;background:#1a73e8;font-size:18px;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
+.btn.alt{background:var(--card);color:var(--fg);border:1px solid var(--line)}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#stage::before,#stage::after{content:"";position:absolute;width:130px;height:130px;border-radius:50%;border:2px solid var(--b);opacity:0;pointer-events:none}
+#stage.listening::before,#stage.speaking::before{animation:ring 1.8s ease-out infinite}
+#stage.listening::after,#stage.speaking::after{animation:ring 1.8s ease-out .9s infinite}
+@keyframes ring{0%{transform:scale(.8);opacity:.6}100%{transform:scale(1.9);opacity:0}}
+.m{animation:pop .35s cubic-bezier(.2,.9,.3,1.2) both;transform-origin:bottom left}.m.u{transform-origin:bottom right}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
+header{animation:fade .8s ease both}@keyframes fade{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.chips button{animation:pop .4s both;transition:transform .15s,background .2s,color .2s}.chips button:nth-child(2){animation-delay:.1s}.chips button:nth-child(3){animation-delay:.2s}
+.chips button:hover{background:var(--a);color:#fff;transform:translateY(-2px)}
+.btn{transition:transform .15s,box-shadow .2s}.btn:hover{transform:scale(1.08);box-shadow:0 4px 14px rgba(26,115,232,.4)}.btn:active{transform:scale(.92)}
+#mic.on{animation:micpulse 1.2s infinite}@keyframes micpulse{0%{box-shadow:0 0 0 0 rgba(26,115,232,.5)}100%{box-shadow:0 0 0 14px rgba(26,115,232,0)}}
+.ty{display:flex;gap:5px;padding:14px 16px;align-self:flex-start}.ty span{width:7px;height:7px;border-radius:50%;background:var(--a);animation:dot 1s infinite}.ty span:nth-child(2){animation-delay:.15s}.ty span:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-5px)}}
+
+@keyframes float{50%{transform:translate(-30px,40px)}}
+#orb.listening,#orb.thinking,#orb.speaking{animation:none}
+#stage::before,#stage::after{display:none}#bars{display:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important}}
+#pop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(11,42,91,.35);backdrop-filter:blur(3px);z-index:50}
+#pop.on{display:flex;animation:fade .25s ease both}
+#pop .card{background:#fff;color:var(--fg);border-radius:22px;padding:22px 20px 18px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(11,42,91,.3);animation:pop .35s cubic-bezier(.2,.9,.3,1.2) both}
+#pop .ic{width:52px;height:52px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+#pop h2{margin:0 0 6px;font-size:18px;color:var(--a)}#pop p{margin:0 0 8px;font-size:14px;color:var(--mut)}#pop ol{margin:0 0 14px;padding-left:20px;font-size:14px}#pop li{margin-bottom:6px}
+#pop .row{display:flex;gap:8px;justify-content:flex-end}.pb{font-family:inherit;border:0;border-radius:999px;padding:10px 18px;background:var(--a);color:#fff;font-size:14px;cursor:pointer}.pb.ghost{background:var(--card);color:var(--fg)}
+body{padding-top:56px}
+.ib{width:40px;height:40px;border-radius:50%;border:0;background:var(--card);color:var(--a);cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}
+#side{position:fixed;top:0;left:0;bottom:0;width:290px;max-width:84vw;background:#fff;border-right:1px solid var(--line);transform:translateX(-100%);transition:transform .3s ease;z-index:40;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 12px;display:flex;flex-direction:column;gap:10px}
+body.side #side{transform:none;box-shadow:8px 0 30px rgba(11,42,91,.15)}
+#scrim{position:fixed;inset:0;background:rgba(11,42,91,.3);opacity:0;pointer-events:none;transition:opacity .3s;z-index:39}body.side #scrim{opacity:1;pointer-events:auto}
+.sh{display:flex;align-items:center;gap:10px;color:var(--a)}
+#hist{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.hi{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;cursor:pointer;font-size:14px;animation:pop .3s both}.hi:hover{background:var(--card)}.hi.act{background:var(--card);color:var(--a)}
+.hi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hi button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:18px;line-height:1}
+.emp{color:var(--mut);font-size:13px;padding:8px 12px}
+#tray,.mf{display:flex;gap:8px;flex-wrap:wrap}#tray{padding:0 16px 4px}.mf{margin-top:6px}
+.fc{display:flex;align-items:center;gap:6px;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:4px 8px;font-size:12px;max-width:190px}
+.fc img,.mf img{width:30px;height:30px;object-fit:cover;border-radius:6px}.mf img{width:96px;height:96px;border-radius:12px}
+.fc button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px;padding:0}
+
+/* ===== Glossy widgets ===== */
+:root{--sheen:linear-gradient(180deg,rgba(255,255,255,.85) 0,rgba(255,255,255,.28) 49%,rgba(255,255,255,0) 50%);--sheen-d:linear-gradient(180deg,rgba(255,255,255,.55) 0,rgba(255,255,255,.14) 49%,rgba(255,255,255,0) 50%);--gl-light:linear-gradient(180deg,#ffffff 0,#e9f2ff 55%,#d4e5ff 100%);--gl-blue:linear-gradient(180deg,#6db3ff 0,#2b82f0 48%,#0b57d0 100%);--gl-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 -2px 4px rgba(26,115,232,.18) inset,0 5px 14px rgba(26,115,232,.2),0 1px 2px rgba(11,42,91,.15)}
+.m{background:var(--sheen),var(--gl-light);border:1px solid #bcd6fb;box-shadow:var(--gl-shadow)}
+.m.u{background:var(--sheen-d),var(--gl-blue);border:1px solid #0b57d0;color:#fff;text-shadow:0 1px 1px rgba(5,40,110,.35);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -3px 6px rgba(5,40,110,.35) inset,0 6px 16px rgba(26,115,232,.35)}
+.chips button{background:var(--sheen),var(--gl-light);border:1px solid #bcd6fb;box-shadow:var(--gl-shadow)}
+.chips button:hover{background:var(--sheen-d),var(--gl-blue);color:#fff;border-color:#0b57d0;text-shadow:0 1px 1px rgba(5,40,110,.35)}
+input{background:linear-gradient(180deg,#e4eefd 0,#f7faff 40%,#fff 100%);border:1px solid #bcd6fb;box-shadow:0 2px 5px rgba(26,115,232,.18) inset,0 1px 0 #fff,0 4px 12px rgba(26,115,232,.12)}
+input:focus{border-color:var(--b);box-shadow:0 2px 5px rgba(26,115,232,.18) inset,0 0 0 3px rgba(74,155,255,.3),0 4px 14px rgba(26,115,232,.2)}
+.btn{position:relative;overflow:hidden;box-shadow:0 2px 0 rgba(255,255,255,.5) inset,0 -4px 8px rgba(5,40,110,.3) inset,0 6px 14px rgba(26,115,232,.4)}
+.btn::after{content:"";position:absolute;top:2px;left:12%;right:12%;height:46%;border-radius:50% 50% 60% 60%/70% 70% 40% 40%;background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.05));pointer-events:none}
+.btn:not(.alt):not([style]){background:var(--gl-blue)}
+.btn.alt{background:var(--sheen),var(--gl-light);color:var(--a);border:1px solid #bcd6fb;box-shadow:var(--gl-shadow)}
+.btn.alt::after{display:none}
+.ib{position:relative;background:var(--sheen),var(--gl-light);border:1px solid #bcd6fb;box-shadow:var(--gl-shadow)}
+.pb{background:var(--sheen-d),var(--gl-blue);border:1px solid #0b57d0;text-shadow:0 1px 1px rgba(5,40,110,.35);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -3px 6px rgba(5,40,110,.3) inset,0 5px 12px rgba(26,115,232,.35)}
+.pb.ghost{background:var(--sheen),var(--gl-light);color:var(--fg);text-shadow:none;border:1px solid #bcd6fb;box-shadow:var(--gl-shadow)}
+.pb:active,.ib:active{transform:scale(.95)}
+.fc{background:var(--sheen),var(--gl-light);border:1px solid #bcd6fb;box-shadow:var(--gl-shadow)}
+.hi:hover,.hi.act{background:var(--sheen),var(--gl-light);box-shadow:var(--gl-shadow)}
+#pop .card{background:linear-gradient(180deg,#fff 0,#f1f7ff 100%);border:1px solid #cfe1fc;box-shadow:0 1px 0 #fff inset,0 24px 60px rgba(11,42,91,.35)}
+#pop .ic{background:var(--sheen),var(--gl-light);border:1px solid #bcd6fb;box-shadow:var(--gl-shadow)}
+#side{background:linear-gradient(180deg,#fff 0,#f1f7ff 100%)}
+header{background:linear-gradient(180deg,#fff 0,rgba(255,255,255,.92) 100%);box-shadow:0 1px 0 #fff inset,0 6px 16px rgba(26,115,232,.08)}
+h1{background:linear-gradient(180deg,#4a9bff,#0b57d0);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(255,255,255,.8))}
+.ty span{background:radial-gradient(circle at 35% 30%,#fff 0,#6db3ff 30%,#0b57d0 100%);box-shadow:0 1px 3px rgba(26,115,232,.5)}
+
+/* ===== Settings panel ===== */
+.m{font-size:var(--fs,16px)}
+#set{border-top:1px solid var(--line);padding-top:8px}
+.sT{width:100%;display:flex;align-items:center;justify-content:space-between;font-family:inherit;font-size:14px;font-weight:500;color:var(--a);background:none;border:0;padding:6px 4px;cursor:pointer}
+.sT span{transition:transform .25s}#set.open .sT span{transform:rotate(180deg)}
+#setB{display:none;max-height:50vh;overflow-y:auto;flex-direction:column;gap:10px;padding:6px 2px 4px}
+#set.open #setB{display:flex;animation:fade .25s ease both}
+.sr{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+.sr.col{flex-direction:column;align-items:stretch;gap:6px}
+.sg{display:flex;gap:4px}.sg button{flex:1;font-family:inherit;font-size:13px;padding:7px 4px;border-radius:999px;border:1px solid #bcd6fb;background:var(--sheen),var(--gl-light);color:var(--fg);cursor:pointer;box-shadow:var(--gl-shadow)}
+.sg button.on{background:var(--sheen-d),var(--gl-blue);color:#fff;border-color:#0b57d0;text-shadow:0 1px 1px rgba(5,40,110,.35)}
+input.sw{flex:none;appearance:none;-webkit-appearance:none;width:46px;height:26px;padding:0;border-radius:999px;position:relative;cursor:pointer;background:linear-gradient(180deg,#c9d9f1,#e6eefb);border:1px solid #b3c9ea;box-shadow:0 2px 4px rgba(11,42,91,.25) inset;transition:background .25s}
+input.sw::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff 0,#eef4ff 45%,#c3d5f0 100%);box-shadow:0 2px 4px rgba(11,42,91,.4);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+input.sw:checked{background:var(--gl-blue);border-color:#0b57d0;box-shadow:0 2px 4px rgba(5,40,110,.4) inset}
+input.sw:checked::after{transform:translateX(20px)}
+input.rg{appearance:auto;-webkit-appearance:auto;flex:1;min-width:0;padding:0;border:0;background:none;box-shadow:none;border-radius:0;accent-color:var(--a)}
+.pb.danger{background:var(--sheen-d),linear-gradient(180deg,#ff8d85 0,#e5413a 50%,#b3261e 100%);border-color:#b3261e;box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -3px 6px rgba(100,10,5,.35) inset,0 5px 12px rgba(229,65,58,.35)}
+.pb.sm{padding:7px 12px;font-size:13px}
+.ab{font-size:12px;color:var(--mut);text-align:center;padding:2px 0}
+.calm *,.calm *::before,.calm *::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}
+/* ===== Dark mode ===== */
+:root.dark{color-scheme:dark;--bg:#0a1222;--fg:#e6efff;--mut:#93abd3;--card:#13203a;--line:#25385e;--a:#5aa7ff;--sheen:linear-gradient(180deg,rgba(255,255,255,.17) 0,rgba(255,255,255,.05) 49%,rgba(255,255,255,0) 50%);--gl-light:linear-gradient(180deg,#2c4270 0,#1b2c4b 55%,#12203a 100%);--gl-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 -2px 4px rgba(0,0,0,.35) inset,0 5px 14px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.5)}
+:root.dark .m,:root.dark .chips button,:root.dark .ib,:root.dark .fc,:root.dark .pb.ghost,:root.dark .btn.alt,:root.dark #pop .ic,:root.dark .sg button{border-color:#33508a}
+:root.dark .sg button.on{border-color:#0b57d0}
+:root.dark .m.u{border-color:#0b57d0}
+:root.dark .chips button:hover{color:#fff}
+:root.dark input{background:linear-gradient(180deg,#0a1426 0,#13203a 100%);border-color:#33508a;color:var(--fg);box-shadow:0 2px 6px rgba(0,0,0,.5) inset,0 1px 0 rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.3)}
+:root.dark input::placeholder{color:#6f87b0}
+:root.dark input.sw{background:linear-gradient(180deg,#0a1426,#1b2c4b);border-color:#33508a}
+:root.dark input.sw:checked{background:var(--gl-blue);border-color:#0b57d0}
+:root.dark header{background:linear-gradient(180deg,#0a1222 0,rgba(10,18,34,.94) 100%);box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 6px 16px rgba(0,0,0,.4)}
+:root.dark #side{background:linear-gradient(180deg,#0f1b32 0,#0a1222 100%);border-right-color:#25385e}
+:root.dark #pop .card{background:linear-gradient(180deg,#16264a 0,#0f1b32 100%);border-color:#33508a;color:var(--fg)}
+:root.dark h1{filter:none;background:linear-gradient(180deg,#8ec5ff,#4a9bff);-webkit-background-clip:text;background-clip:text}
+:root.dark .btn.alt{color:#8ec5ff}
+:root.dark .hi:hover,:root.dark .hi.act{color:#8ec5ff}
+.chips button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk{display:inline-block;margin-top:4px;padding:8px 14px;border-radius:999px;background:var(--sheen-d),var(--gl-blue);border:1px solid #0b57d0;color:#fff!important;text-decoration:none;font-size:14px;text-shadow:0 1px 1px rgba(5,40,110,.35);box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 -3px 6px rgba(5,40,110,.3) inset,0 5px 12px rgba(26,115,232,.35);word-break:break-all}
+.lk:active{transform:scale(.96)}
+</style>
+</head>
+<body>
+<div id="scrim"></div>
+<aside id="side"><div class="sh"><button type="button" class="ib" id="menu2" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><h1>Sci-ya</h1></div><button type="button" class="pb" id="nc">+ New chat</button><div class="emp" style="padding:6px 4px 0"><b>Chats</b></div><div id="hist"></div><div id="set"><button type="button" class="sT" id="setT"><b>⚙ Settings</b><span>▾</span></button><div id="setB">
+<div class="sr col"><div>Appearance</div><div class="sg" data-k="theme"><button type="button" data-v="auto">Auto</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+<label class="sr"><span>Voice replies</span><input type="checkbox" class="sw" id="s_voice"></label>
+<div class="sr"><span>Speed</span><input type="range" class="rg" id="s_rate" min="0.7" max="1.4" step="0.1"><span id="rv" style="min-width:34px;text-align:right"></span><button type="button" class="pb ghost sm" id="pv">Test</button></div>
+<label class="sr"><span>Sound effects</span><input type="checkbox" class="sw" id="s_sound"></label>
+<label class="sr"><span>Animations</span><input type="checkbox" class="sw" id="s_motion"></label>
+<label class="sr"><span>Save chat history</span><input type="checkbox" class="sw" id="s_save"></label>
+<div class="sr col"><div>Text size</div><div class="sg" data-k="size"><button type="button" data-v="s">Small</button><button type="button" data-v="m">Medium</button><button type="button" data-v="l">Large</button></div></div>
+<button type="button" class="pb danger" id="clr">Clear all chats</button>
+<button type="button" class="pb ghost" id="rst">Reset settings</button>
+<div class="ab" id="ab"></div></div></div>
+</aside>
+<header><button type="button" class="ib" id="menu" title="Chat records"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button><h1>Sci-ya</h1></header>
+<div id="stage"><canvas id="orb" width="300" height="300"></canvas><div id="bars"><span></span><span></span><span></span><span></span><span></span></div></div>
+<div id="status"></div>
+<div id="chat"></div>
+<div class="chips" id="chips"></div>
+<div id="tray"></div>
+<form id="f"><button type="button" class="btn" id="clip" title="Attach a file" style="background:none"><svg width="46" height="46" viewBox="0 0 46 46"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a9bff"/><stop offset="1" stop-color="#0b57d0"/></linearGradient></defs><circle cx="23" cy="23" r="23" fill="url(#cg)"/><g transform="translate(11 11)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11l-9 9a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></g></svg></button><input type="file" id="file" hidden multiple accept="image/*,.pdf,.doc,.docx,.txt"><button type="button" class="btn" id="mic" title="Speak" style="background:none"><svg width="46" height="46" viewBox="0 0 46 46"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a9bff"/><stop offset="1" stop-color="#0b57d0"/></linearGradient></defs><circle cx="23" cy="23" r="23" fill="url(#mg)"/><g transform="translate(11 11)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></g></svg></button><input id="q" placeholder="Where is the microscope?" autocomplete="off"><button type="submit" class="btn alt" title="Send">➤</button></form>
+<div id="pop" role="dialog" aria-modal="true"><div class="card"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M3 3l18 18"/></svg></div><h2 id="pt"></h2><p id="pb"></p><ol id="ps"></ol><div class="row"><button type="button" class="pb ghost" id="pc">Close</button><button type="button" class="pb" id="pr">Try again</button></div></div></div>
+<script>
+/* ===== DATA: Biology Laboratory inventory (from e-Biolab Record PDF) ===== */
+const SCHOOL={name:"Labas Senior High School",lab:"Science Laboratory",custodian:"Ms. Christine Rose J. Alteza",principal:"Ma'am Maria Cristina C. Pegollo",id:"342596",address:"Westdrive Village Rd, Brgy. Labas, City of Santa Rosa, Laguna",club:"ATLAS",fb:"https://www.facebook.com/share/1ET5oXCRTe/"};
+const LINKS={"https://www.facebook.com/share/1ET5oXCRTe/":"Open ATLAS on Facebook ↗"};
+/* Source: e-Biolab Record (Biology Laboratory cabinets). Row = [name, size/description, qty (null = not recorded), unit, aliases, note] */
+const CABINETS={
+"Green Cabinet 1":[
+["Biochemistry Molecular Model","",34,"pcs","molecule model,molecular model"],
+["Crystal Structure Model Kit","",14,"pcs","crystal model"],
+["Vibrator","",3,"units",""],
+["Electronic Balance","2 pieces and 1 empty",3,"units","weighing scale,scale,balance"],
+["Transformer Set Coils","",8,"sets","coil,transformer"],
+["Calculator","",13,"units",""],
+["Table Lamp","",4,"units","lamp"],
+["Test Tube Rack","",2,"pcs","rack"],
+["Jeweler's Loupe","",8,"units","magnifier,magnifying glass,loupe"],
+["Lot 7 - SHS Core","",2,"sets","shs core"],
+["Building Blocks","",null,"sets","blocks"],
+["Telescope Lens and Accessories","",1,"units","telescope"],
+["Diffraction Slit and Diffraction Grating Set","",4,"sets","defraction,grating,slit"],
+["Wires","",null,"units","wire"],
+["Animal Mitosis Model","",1,"units","mitosis"],
+["Animal Meiosis Model","",1,"units","meiosis"],
+["Faultline Model","",6,"sets","fault line"],
+["Electric Model","",1,"units",""],
+["Volcano Mold Model","",6,"pcs","volcano"],
+["Tectonics Model Demonstration","",2,"sets","tectonic plates,plate tectonics"],
+["Erupting Cross Section \"Volcano\" Manual","",6,"pcs","volcano manual"],
+["Tube Brush","",6,"pcs","brush,test tube brush"],
+["Human Torso Model Manual","",2,"units","torso,human body model,manual"],
+["USA E8 Centrifuge Instruction Manual","",2,"pcs","centrifuge manual"],
+["Celestial Star Globe \"Teacher's Guide\"","",1,"units","star globe,globe"],
+["Crystal Structure Set","Graphite, Diamond, Sodium, Chloride, Carbon Dioxide",14,"sets","crystal set"],
+["Calorimeter Key Card","",5,"pcs","key card"],
+["Mitochondrion Model Key Card","",1,"pcs","mitochondria key card"],
+["Animal Cell Model Key Card","",1,"pcs","key card"],
+["Plant Cell Model Key Card","",1,"pcs","key card"],
+["Chloroplast Model Key Card","",1,"pcs","key card"],
+["Energy Suspension Leaf Spring Insulator","",2,"units","spring"],
+["Optical Glass Prism","",1,"pcs","prism"],
+["Cork Bore Set","",1,"sets","cork borer"],
+["Resistance Box","",1,"units","resistant box"],
+["Metal Rod","",1,"pcs","rod"],
+["Hand Transfer Pump","",1,"units","pump"],
+["Accessories","",2,"pcs",""],
+["Rail","",16,"sets","track"],
+["Royal Wires and Cables","",1,"units","cables,cable"],
+["Optical Bench","",3,"pcs",""],
+["Motor Generator Model Experiment","",1,"units","motor,generator"],
+["Vacuum Pump Hand Operated with Meter","",8,"pcs","vaccum pump,vacuum"],
+["Open V-Tube Manometer","",1,"units","manometer"],
+["Cummins Turbocharger Actuator Kit","",2,"sets","turbocharger"],
+["Huge Glass Tube","",7,"pcs","glass tube"]
+],
+"Green Cabinet 2":[
+["Microscope with case","",14,"pcs","microscope,scope,compound microscope"],
+["Safety goggles","",15,"pcs","goggles,glasses,eye protection"],
+["Denatured Alcohol","",1,"pcs","alcohol,ethanol","Flammable. Keep away from fire and ask your teacher before use."],
+["Nutrient Agar","",1,"pcs","agar"],
+["Muriatic Acid","500 mL",3,"pcs","acid,hydrochloric,hcl","Hazardous acid. Ask your teacher before use."],
+["All-Natural Disinfectant","",1,"pcs","disinfectant"],
+["Phenolphthalein","",11,"pcs","pheholpthalein,indicator"],
+["Nichrome Wire","",9,"pcs","wire"],
+["Glomed Latex Examination Gloves","Large",1,"boxes","gloves,glove"],
+["Soluex Gloves","",15,"packs","gloves,glove"],
+["Microscopic Accessories","",2,"boxes","microscope accessories"],
+["Alcohol Thermometer","",2,"boxes","thermometer"],
+["Glass Accessories","",8,"pcs",""],
+["Measuring Tape","",3,"pcs","tape measure"],
+["WF10X Lens","18 mm",1,"pcs","wfidx,eyepiece,lens"],
+["S100/1.25 Oil Lens","",2,"pcs","oil immersion,lens,objective"],
+["Cabinet Connector","",3,"pcs","connector"],
+["Frog Skeleton","",1,"pcs","frog,skeleton"],
+["Keys (unknown)","",2,"pcs","key"],
+["Beaker Fire Stand","",2,"pcs","stand"],
+["Weights","100 g",1,"pcs","weight,mass"],
+["Weights","200 g",1,"pcs","weight,mass"],
+["Weights","500 g",1,"pcs","weight,mass"],
+["Weights","1 kg",null,"pcs","weight,mass"],
+["Bible","",2,"pcs",""],
+["Thermo Scientific Heater","",1,"pcs","heater"],
+["Bottle Syringe","",23,"pcs","syringe"],
+["Syringe","",7,"pcs",""],
+["LED 3V Bulbs","",5,"pcs","led,bulb,light"],
+["Beige Yarns","",16,"pcs","yarn"],
+["Soldering Paste","",9,"pcs","solder"],
+["Solder Copper Wire","",2,"pcs","solder,wire"],
+["pH Meter","",10,"pcs","ph meter,ph"],
+["Dropper","",1,"packs",""],
+["Industrial Gloves","",22,"boxes","gloves,glove"],
+["Sterile Latex Surgical Gloves","",10,"pcs","gloves,glove"],
+["Rubber Pump","",15,"pcs","pump"],
+["Pocket Size pH Meter","",1,"pcs","ph meter,ph"],
+["Lamp","",1,"pcs","light"],
+["Clay 2","",1,"sets","clay"],
+["Soldering Iron","",8,"pcs","solder"],
+["Rubber Dropper","",3,"pcs","dropper"],
+["Baking Soda","",1,"packs","sodium bicarbonate"],
+["Safety Goggles","second set",14,"pcs","goggles,glasses"],
+["Wire Glass","",6,"pcs","wire gauze"],
+["Stainless Tray","",4,"pcs","tray"],
+["Tuning Fork","",1,"pcs","fork"],
+["Tensile Strength","",1,"pcs","tensile tester"],
+["Biocraft","",4,"pcs",""],
+["Universal Clamp Assembly","",13,"pcs","clamp"],
+["Erlenmeyer Flask","250 mL",2,"pcs","emeyer flat,flask,conical flask"],
+["Magnetic Hot Plate","",1,"pcs","hot plate,heater,stirrer"],
+["Metal","",2,"pcs",""],
+["Safety Glasses","",14,"pcs","goggles,eye protection"],
+["Beaker","",8,"pcs",""]
+],
+"Gray Cabinet 1":[
+["Qualitative Filter Paper","",5,"pcs","filler paper,filter paper"],
+["Laser Radiation","",8,"pcs","laser"],
+["Energizer Max Batteries","12 pcs per box + 2 extra batteries",3,"boxes","battery,batteries"],
+["Universal Test Paper","",6,"pcs","ph paper,indicator paper"],
+["Stopwatch","",1,"pcs","timer"],
+["Pyrex Glass Pie Plate","12 pcs per box",1,"boxes","pie plate"],
+["Calorimeter","",5,"pcs",""],
+["Magnetic Stirrer","",1,"boxes","stirrer"],
+["EZDO PH-5011 Digital pH Meter","",2,"boxes","ph meter,ph"],
+["Magnetic Glass","",16,"pcs","magnet"],
+["Petri Dish","90 mm",5,"boxes","p dish,p. dish,petri"],
+["Litmus Paper (Red)","",3,"pcs","litmus"],
+["Litmus Paper (Blue)","",3,"pcs","litmus"],
+["Sinodraw (soft)","",2,"pcs",""],
+["Microscope Slide","",12,"boxes","slides,slide"],
+["Centrifuge","",3,"pcs","cetrifuge"],
+["Anti-A Monoclonal","",9,"pcs","blood typing,antiserum"],
+["Anti-B Monoclonal","",8,"pcs","blood typing,antiserum"],
+["Dissection Kit","",3,"sets","disection kit,dissecting kit"],
+["Power Supply","",5,"pcs",""],
+["Stand Base","",16,"pcs","stand"],
+["Wire Gauze","",8,"pcs","gauze"],
+["Motorized Cart","",8,"pcs","cart"],
+["Ring with Stem","",8,"pcs","ring stand,ring"]
+],
+"Gray Cabinet 2":[
+["Volumetric Flask","250 mL",17,"pcs","volume flask,flask"],
+["Borosilicate Glass","250 mL",9,"pcs","glass"],
+["Hydrometer","25 mL",4,"units",""],
+["Thistle Funnel","",2,"pcs","funnel"],
+["Glass Thermometer","25 mL",1,"units","thermometer"],
+["Glass Thermometer","10 mL",18,"units","thermometer"],
+["Porcelain Evaporating Dish","75 mL",2,"pcs","evaporating dish,dish"],
+["Glass Stopcock","",1,"units","stopcock"],
+["Laboratory Condenser","",1,"units","condenser"],
+["Pyrex Distilling Flask","250 mL",1,"units","distilling flask,flask"],
+["Glass Reagent Bottle","",1,"bottles","reagent bottle"],
+["Clear Plastic Graduated Measuring Jug","",1,"units","measuring jug,jug"],
+["Stirrer (Small)","",7,"pcs","stearer,stirring rod"],
+["Stirrer (Large)","",1,"pcs","stearer,stirring rod"],
+["Manometer","",2,"units",""],
+["Water Pipe or Bubbler","",17,"pcs","bubbler,pipe"],
+["Borosilicate Glass Test Tube","16 x 150 mm",24,"pcs","test tube,tubes"],
+["Petri Dish","90 mm",11,"pcs","p dish,p - dish,petri"],
+["Dissection Kit","",2,"sets","disection kit,dissecting kit"],
+["Dissecting Microscope","",1,"units","microscope,stereo microscope"],
+["Demonstration Set","",1,"sets",""],
+["Metal Tray","",1,"pcs","tray"],
+["Beaker","500 mL",1,"pcs",""],
+["Cast Iron Laboratory Tripod","",5,"units","tripod"],
+["Methylene Blue","300 mL",1,"bottles","stain,dye"],
+["Reagent Bottle","",1,"bottles",""],
+["Food Color (Red)","",2,"bottles","food coloring,dye"],
+["Zetadone","15 mL",1,"bottles",""],
+["Mortar and Pestle","",1,"sets","mortar,pestle"],
+["Resistance Coil Set","",1,"sets","coil"],
+["3V Electrical Conductivity","",1,"units","conductivity"],
+["Variable Power Supply","",2,"units","power supply"],
+["Ruler","",18,"pcs",""],
+["Protractor","",8,"pcs","protactor"]
+],
+"Gray Cabinet 4":[
+["Alcohol Burner C17","Small",2,"pcs","burner,lamp"],
+["Alcohol Burner C17","Large",15,"pcs","burner,lamp"],
+["Alcohol Thermometer","",14,"pcs","thermometer"],
+["Florence Flask","",1,"pcs","flask"],
+["Test Tube","",7,"pcs","tubes"],
+["Beaker","100 mL",1,"pcs",""],
+["Beaker","200 mL",6,"pcs",""],
+["Beaker","250 mL",10,"pcs",""],
+["Beaker","500 mL",19,"pcs",""],
+["Beaker","1000 mL",19,"pcs",""],
+["Filter Funnel","",1,"pcs","funnel"],
+["Glass Dropper","",1,"pcs","glass droplet,droplet,dropper"],
+["Glass Graduated Measuring Cylinder","10 mL (yellow)",14,"pcs","graduated cylinder,measuring cylinder"],
+["Glass Graduated Measuring Cylinder","10 mL (red)",2,"pcs","graduated cylinder,measuring cylinder"],
+["Glass Graduated Measuring Cylinder","1000 mL (yellow)",19,"pcs","graduated cylinder,measuring cylinder"],
+["Glass Graduated Measuring Cylinder","1000 mL (red)",2,"pcs","graduated cylinder,measuring cylinder"],
+["Dissecting Tools","",5,"sets","disecting tools,dissection"],
+["Minerals & Rock Sample","24 different rocks",1,"sets","rocks,minerals,rock samples"],
+["Test Tube Cleaning Brush","",16,"pcs","brush"],
+["Container","",2,"pcs",""],
+["Beaker Tong","",5,"pcs","tongs"],
+["Test Tube","16 x 50 mm",24,"pcs","tubes"],
+["Test Tube (no label)","",36,"pcs","tubes"]
+]};
+const INVENTORY=[];
+Object.keys(CABINETS).forEach(c=>CABINETS[c].forEach(r=>INVENTORY.push({name:r[0],size:r[1],qty:r[2],unit:r[3],alias:r[4]?r[4].split(","):[],cabinet:c,note:r[5]||""})));
+/* ================================================================ */
+const DEF={theme:"auto",size:"m",voice:true,sound:true,motion:true,save:true,rate:1};
+const S=Object.assign({},DEF);try{Object.assign(S,JSON.parse(localStorage.getItem("sciya_set")||"{}"))}catch(e){}
+const $=id=>document.getElementById(id),orb=$("orb"),bars=$("bars"),chat=$("chat"),st=$("status");
+let ac;function tone(f,d,t0=0,g=.12){try{if(!S.sound)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),v=ac.createGain();o.type="sine";o.frequency.value=f;o.connect(v);v.connect(ac.destination);const t=ac.currentTime+t0;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.02);v.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d)}catch(e){}}
+const cue={on(){tone(660,.15);tone(990,.22,.12)},off(){tone(990,.12);tone(660,.2,.1)},reply(){tone(784,.12);tone(1047,.2,.1)}};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false;
+const cx=orb.getContext("2d"),COL=["26,115,232","74,155,255","142,197,255","11,87,208","100,181,246"];let ph=0;
+let lvl=0,boost=0,rings=[],lastRing=0;
+function draw(t){const m=orb.className,act=m==="speaking",s={listening:.04,thinking:.07,speaking:.05}[m]||.012;ph+=S.motion?s:s*.2;
+ const tg=act?(m==="speaking"?.35+.4*Math.abs(Math.sin(ph*3.1)*Math.sin(ph*1.7))+boost:.3+.35*Math.abs(Math.sin(ph*2.3)*Math.sin(ph*5.1))):0;
+ lvl+=(tg-lvl)*.18;boost*=.9;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,300,300);const sc=1+lvl*.2;cx.setTransform(sc,0,0,sc,150*(1-sc),150*(1-sc));
+ 
+ 
+ 
+ const R=1;
+ cx.beginPath();for(let i=0;i<=64;i++){const a=i/64*6.2832,r=62*(1+.035*Math.sin(a*3+ph*2)+.03*Math.sin(a*2-ph*1.6)+lvl*.05*Math.sin(a*5+ph*6)),x=150+Math.cos(a)*r,y=150+Math.sin(a)*r;i?cx.lineTo(x,y):cx.moveTo(x,y);}cx.closePath();
+ const g=cx.createRadialGradient(150+Math.cos(ph*.8)*14,144+Math.sin(ph*.8)*14,4,150,150,74);g.addColorStop(0,"#ffffff");g.addColorStop(.35,"#9fcbff");g.addColorStop(.75,"#2f7bf0");g.addColorStop(1,"#0b57d0");cx.shadowColor="rgba(26,115,232,.45)";cx.shadowBlur=24;cx.fillStyle=g;cx.fill();cx.shadowBlur=0;
+ 
+ requestAnimationFrame(draw);}
+requestAnimationFrame(draw);
+function setState(s,t){orb.className=s;$("stage").className=s;$("mic").classList.toggle("on",s==="listening");bars.classList.toggle("on",s==="listening"||s==="speaking");st.textContent=t||"";}
+function linkify(el,t){const re=/https?:\/\/[^\s]+/g;let i=0,m;
+ while((m=re.exec(t))){if(m.index>i)el.appendChild(document.createTextNode(t.slice(i,m.index)));
+  const a=document.createElement("a");a.href=m[0];a.target="_blank";a.rel="noopener noreferrer";a.className="lk";a.textContent=LINKS[m[0]]||m[0];el.appendChild(a);i=m.index+m[0].length;}
+ if(i<t.length)el.appendChild(document.createTextNode(t.slice(i)));}
+function speechText(t){return t.replace(/https?:\/\/\S+/g,"").replace(/\b1 pcs\b/gi,"1 piece").replace(/\bpcs\b/gi,"pieces").replace(/\s+\n/g,"\n").trim();}
+function add(t,u,fs,skip){const d=document.createElement("div");d.className="m"+(u?" u":"");if(t)linkify(d,t);
+ if(fs&&fs.length){const w=document.createElement("div");w.className="mf";fs.forEach(f=>{let e;if(f.url){e=document.createElement("img");e.src=f.url;}else{e=document.createElement("div");e.className="fc";e.textContent=f.name||f.n;}w.appendChild(e);});d.appendChild(w);}
+ chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+ if(!skip&&cur){if(!chats.includes(cur))chats.unshift(cur);if(u&&!cur.title)cur.title=(t||(fs&&fs[0]&&(fs[0].name||fs[0].n))||"New chat").slice(0,40);cur.msgs.push({t:t,u:!!u,f:(fs||[]).map(f=>({n:f.name||f.n}))});saveChats();renderHist();}}
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(Boolean);
+const STOP=new Set("where is are the a an my of in to find locate can you please do we have what which cabinet stored kept located store keep hey sci ya".split(" "));
+function label(i){return i.name+(i.size?" ("+i.size+")":"")}
+function qtyText(i){return i.qty==null?"quantity not recorded":i.qty+" "+i.unit+" available"}
+function search(q){
+ const w=norm(q).filter(x=>!STOP.has(x));if(!w.length)return[];
+ return INVENTORY.map(it=>{const hay=norm(it.name+" "+it.size+" "+it.alias.join(" "));let s=0;
+  w.forEach(x=>{if(hay.includes(x))s+=2;else if(hay.some(h=>h.length>3&&x.length>3&&(h.startsWith(x.slice(0,4))||x.startsWith(h.slice(0,4)))))s+=1;});
+  return{it,s}}).filter(r=>r.s>0).sort((a,b)=>b.s-a.s).slice(0,10).filter((r,_,a)=>r.s>=a[0].s-1).map(r=>r.it);
+}
+function cabinetQuery(t){
+ const m=t.match(/(green|gr[ae]y)\s*(?:cabinet\s*)?(\d)?/);if(!m||!/cabinet|inside|in the|list|what/.test(t))return null;
+ const col=m[1]==="green"?"Green":"Gray",num=m[2];
+ const names=Object.keys(CABINETS).filter(c=>c.startsWith(col)&&(!num||c.endsWith(num)));
+ if(!names.length)return"I don't have a "+col+" Cabinet "+num+" in the record. I have: "+Object.keys(CABINETS).join(", ")+".";
+ return names.map(c=>c+" has: "+[...new Set(CABINETS[c].map(r=>r[0]))].join(", ")+".").join("\n\n");
+}
+function reply(q){
+ const t=q.toLowerCase();
+ if(/^(hi|hello|hey)\b/.test(t))return"Hi! I'm Sci-ya, the assistant of the "+SCHOOL.lab+" at "+SCHOOL.name+". Tell me what material you need and I'll tell you which cabinet it's in.";
+ if(/\batlas\b|science club/.test(t))return"ATLAS is the Science Club of "+SCHOOL.name+". Tap the link below to go to their Facebook page.\n"+SCHOOL.fb;
+ if(/custodian|alteza|christine|lab (in.?charge|keeper|manager|head)|who (is )?(in charge|keeps|manages|handles)/.test(t))return"The custodian of the "+SCHOOL.lab+" is "+SCHOOL.custodian+".";
+ if(/principal|pegollo|school head|head of (the )?school/.test(t))return"The principal of "+SCHOOL.name+" is "+SCHOOL.principal+".";
+ if(/deped|school id|school number|school code/.test(t))return"The DepEd School ID of "+SCHOOL.name+" is "+SCHOOL.id+".";
+ if(/\baddress\b|where is (the |our )?(school|labas)|(school|labas).*(located|location)/.test(t))return SCHOOL.name+" is at "+SCHOOL.address+".";
+ if(/about (the |our )?(school|labas)|school info/.test(t))return SCHOOL.name+"\nDepEd School ID: "+SCHOOL.id+"\nPrincipal: "+SCHOOL.principal+"\nScience Laboratory custodian: "+SCHOOL.custodian+"\nAddress: "+SCHOOL.address+".";
+ if(/who are you|your name|what can you do|help/.test(t))return"I'm Sci-ya, the "+SCHOOL.lab+" assistant of "+SCHOOL.name+". I help you find lab materials, how many are available, and the cabinet where they're kept. You can also ask what's inside a cabinet, or about the school, the lab custodian and ATLAS.";
+ if(/thank/.test(t))return"You're welcome! Please return everything to its cabinet after use.";
+ const cq=cabinetQuery(t);if(cq)return cq;
+ if(/cabinets?\b/.test(t)&&/(how many|list|all|which)/.test(t)&&!search(q).length)return"I keep track of "+INVENTORY.length+" records in "+Object.keys(CABINETS).join(", ")+". Ask me about a material or a cabinet.";
+ if(/list|all (items|materials)|inventory|show all/.test(t))return"I keep track of items in "+Object.keys(CABINETS).join(", ")+". Ask me about a cabinet, for example \"What's in Gray Cabinet 1?\", or ask for a specific material.";
+ const r=search(q);
+ if(!r.length)return"Sorry, I couldn't find that in the lab records. Try another name, or ask your science teacher.";
+ return r.map(i=>label(i)+" is in "+i.cabinet+" ("+qtyText(i)+")."+(i.note?" "+i.note:"")).join("\n");
+}
+function showPop(k){const b=k==="blocked";$("pt").textContent=b?"Microphone is blocked":"Voice input isn't available here";$("pb").textContent=b?"Sci-ya needs microphone permission to hear you. Turn it on in your settings:":"This view can't use the microphone. Open Sci-ya in your phone's browser instead:";$("ps").innerHTML=b?"<li><b>iPhone:</b> Settings › Safari › Microphone › Allow</li><li><b>Android:</b> Settings › Apps › Chrome › Permissions › Microphone › Allow</li><li><b>Computer:</b> click the lock icon by the address bar › Microphone › Allow</li><li>Come back here and tap Try again.</li>":"<li>Tap the share or menu icon and choose <b>Open in browser</b></li><li>Use Chrome (Android, computer) or Safari (iPhone)</li><li>Allow the microphone when asked</li>";$("pr").style.display=b?"":"none";$("pop").classList.add("on");setState("","");}
+$("pc").onclick=()=>$("pop").classList.remove("on");$("pr").onclick=()=>{$("pop").classList.remove("on");$("mic").click();};$("pop").onclick=e=>{if(e.target.id==="pop")$("pop").classList.remove("on");};
+function pickVoice(){try{const vs=speechSynthesis.getVoices();return vs.find(v=>/en[-_]PH/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang)&&/google|natural|samantha|aria|jenny|zira/i.test(v.name))||vs.find(v=>/^en/i.test(v.lang))||null}catch(e){return null}}
+function unlock(){try{speechSynthesis.speak(new SpeechSynthesisUtterance(""))}catch(e){}}
+function speak(t,done,force){
+ t=speechText(t);
+ if(!S.voice&&!force){setState("","");done&&done();return;}
+ try{if(!window.speechSynthesis)throw 0;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=S.rate;u.pitch=1.1;const pv=pickVoice();if(pv){u.voice=pv;u.lang=pv.lang;}
+  u.onboundary=()=>{boost=.5};u.onstart=()=>setState("speaking","Speaking…");u.onend=u.onerror=()=>{setState("","");done&&done()};speechSynthesis.speak(u);}
+ catch(e){setState("speaking","");setTimeout(()=>setState("",""),1500);}
+}
+function ask(q,voice){
+ q=q.trim();try{refreshChips()}catch(e){}const fs=pend;pend=[];renderTray();if(!q&&!fs.length)return;add(q,true,fs);setState("thinking","Looking in the cabinets…");
+ const ty=document.createElement("div");ty.className="m ty";ty.innerHTML="<span></span><span></span><span></span>";chat.appendChild(ty);chat.scrollTop=chat.scrollHeight;
+ setTimeout(()=>{const a=(fs.length?fileReply(fs)+(q?"\n\n":""):"")+(q||!fs.length?reply(q):"");ty.remove();add(a);cue.reply();speak(a);},650);
+}
+$("f").onsubmit=e=>{e.preventDefault();unlock();const v=$("q").value;$("q").value="";ask(v,false);};
+$("mic").onclick=()=>{unlock();
+ if(!SR){showPop("unsupported");return;}
+ if(listening){rec&&rec.stop();return;}
+ try{speechSynthesis.cancel();}catch(e){}
+ cue.on();
+ rec=new SR();rec.lang="en-PH";rec.interimResults=false;
+ rec.onstart=()=>{listening=true;setState("listening","Listening…");};
+ rec.onresult=e=>ask(e.results[0][0].transcript,true);
+ rec.onerror=e=>{listening=false;const k=e.error;if(k=="not-allowed"||k=="service-not-allowed"){showPop("blocked");return;}setState("",k=="no-speech"?"I didn't hear anything. Try again.":"Voice error: "+k+". You can type instead.");};
+ rec.onend=()=>{listening=false;if(orb.className==="listening"){cue.off();setState("","");}};
+ try{rec.start();}catch(e){showPop("blocked");}
+};
+
+/* ===== Live suggestions ===== */
+const CH=$("chips");
+function pickRand(a,n){const x=a.slice(),o=[];while(x.length&&o.length<n)o.push(x.splice(Math.floor(Math.random()*x.length),1)[0]);return o;}
+function uniqLabels(items){const seen=new Set(),o=[];items.forEach(i=>{const l=label(i);if(!seen.has(l)){seen.add(l);o.push(l);}});return o;}
+function phrase(kind,l){return kind==="count"?"How many "+l+" do we have?":kind==="have"?"Do we have "+l+"?":"Where is the "+l+"?";}
+function kindOf(t){return /^(how (many|much)|count)/.test(t)?"count":/^(do we have|have we|is there|are there)/.test(t)?"have":"where";}
+const FAQ=[["Who is the lab custodian?",["custodian","alteza","christine","caretaker","keeper"]],["What is ATLAS?",["atlas","club","science"]],["Who is the principal?",["principal","pegollo","head"]],["What is the school address?",["address","school","location","labas"]],["What is the DepEd school ID?",["deped","school","code","number"]]];
+function faqHits(t){const ws=norm(t).filter(w=>w.length>=3);if(!ws.length)return[];return FAQ.filter(f=>ws.some(w=>f[1].some(k=>k.startsWith(w)))).map(f=>f[0]);}
+function defaultChips(){
+ const names=uniqLabels(INVENTORY.filter(i=>i.qty!=null));
+ const cabs=Object.keys(CABINETS);
+ const pool=[];pickRand(names,4).forEach((n,i)=>pool.push(phrase(["where","count","have","where"][i%4],n)));
+ pool.push("What's in "+pickRand(cabs,1)[0]+"?");pool.push(FAQ[Math.floor(Math.random()*FAQ.length)][0]);
+ return pickRand(pool,3);
+}
+function suggest(q){
+ const t=q.trim().toLowerCase();if(!t)return defaultChips();
+ const kind=kindOf(t);
+ const lw=t.split(/\s+/).pop(),isGn=/green/.test(t)||(lw.length>=2&&"green".startsWith(lw)),isGy=/gr[ae]y/.test(t)||(lw.length>=2&&("gray".startsWith(lw)||"grey".startsWith(lw)));
+ if((isGn||isGy||/(cabinet|what.?s in|inside)/.test(t))&&!/^(where|how|do we)/.test(t)){
+  const col=isGn&&!isGy?"Green":isGy&&!isGn?"Gray":null,num=(t.match(/\d/)||[])[0];
+  const cs=Object.keys(CABINETS).filter(c=>(!col||c.startsWith(col))&&(!num||c.endsWith(num)));
+  if(cs.length)return cs.slice(0,4).map(c=>"What's in "+c+"?");
+ }
+ const ws=norm(t).filter(x=>!STOP.has(x)&&!["how","many","much","there","have","count","inside","list"].includes(x));
+ if(!ws.length)return pickRand(uniqLabels(INVENTORY.filter(i=>i.qty!=null)),3).map(n=>phrase(kind,n));
+ const sc=INVENTORY.map(it=>{const hw=norm(it.name+" "+it.size+" "+it.alias.join(" "));let s=0;
+  ws.forEach((w,idx)=>{const last=idx===ws.length-1;
+   if(hw.includes(w))s+=3;else if(hw.some(h=>h.startsWith(w)))s+=last?2.5:1.5;else if(w.length>2&&hw.some(h=>h.includes(w)))s+=1;});
+  if(s>0&&norm(it.name)[0]&&norm(it.name)[0].startsWith(ws[0]))s+=1;
+  return{it,s}}).filter(r=>r.s>0).sort((a,b)=>b.s-a.s||a.it.name.length-b.it.name.length);
+ const fq=(kind==="where"||kind==="have")?faqHits(t):[];
+ if(!sc.length&&fq.length)return fq.slice(0,4);
+ if(!sc.length)return["No match yet. Try \"microscope\", \"beaker\" or \"gloves\"."];
+ const ls=uniqLabels(sc.map(r=>r.it)).slice(0,4);
+ const out=[phrase(kind,ls[0])];
+ if(kind==="where")out.push(phrase("count",ls[0]));else out.push(phrase("where",ls[0]));
+ ls.slice(1,3).forEach(l=>out.push(phrase(kind,l)));
+ return fq.slice(0,2).concat(out).slice(0,4);
+}
+function setChips(list){
+ CH.innerHTML="";
+ list.forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x;
+  if(x.startsWith("No match")){b.disabled=true;b.style.opacity=".7";b.style.cursor="default";}
+  else b.onclick=()=>{unlock();$("q").value="";ask(x,false);};
+  CH.appendChild(b);});
+}
+function refreshChips(){setChips(suggest($("q").value));}
+$("q").addEventListener("input",refreshChips);
+setInterval(()=>{if(!$("q").value.trim()&&!document.hidden&&document.activeElement!==$("q"))refreshChips();},8000);
+refreshChips();
+const GREET="Hi! I'm Sci-ya, the assistant of the "+SCHOOL.lab+" at "+SCHOOL.name+". What are you looking for?";
+let chats=[],cur=null,pend=[];
+function saveChats(){if(!S.save)return;try{localStorage.setItem("sciya_chats",JSON.stringify(chats.slice(0,50)))}catch(e){}}
+function loadChats(){try{chats=JSON.parse(localStorage.getItem("sciya_chats")||"[]")||[]}catch(e){chats=[]}}
+function closeSide(){document.body.classList.remove("side")}
+function newChat(){cur={id:Date.now()+"",title:"",msgs:[]};chat.innerHTML="";add(GREET,false,null,true);renderHist();closeSide();}
+function openChat(id){const c=chats.find(x=>x.id===id);if(!c)return;cur=c;chat.innerHTML="";c.msgs.forEach(m=>add(m.t,m.u,m.f,true));renderHist();closeSide();}
+function delChat(id){chats=chats.filter(x=>x.id!==id);saveChats();if(cur&&cur.id===id)newChat();else renderHist();}
+function renderHist(){const h=$("hist");h.innerHTML="";if(!chats.length){h.innerHTML='<div class="emp">No saved chats yet</div>';return;}chats.forEach(c=>{const r=document.createElement("div");r.className="hi"+(cur&&c.id===cur.id?" act":"");const s=document.createElement("span");s.textContent=c.title||"New chat";const x=document.createElement("button");x.textContent="×";x.title="Delete";x.onclick=e=>{e.stopPropagation();delChat(c.id);};r.onclick=()=>openChat(c.id);r.append(s,x);h.appendChild(r);});}
+function fileReply(fs){return"I received "+fs.map(f=>f.name).join(", ")+" and attached it to this chat. I can't read inside files yet, so tell me which item you're looking for and I'll find its cabinet.";}
+function renderTray(){const t=$("tray");t.innerHTML="";pend.forEach((f,i)=>{const d=document.createElement("div");d.className="fc";if(f.url){const im=document.createElement("img");im.src=f.url;d.appendChild(im);}const s=document.createElement("span");s.textContent=f.name;s.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap";d.appendChild(s);const x=document.createElement("button");x.type="button";x.textContent="×";x.onclick=()=>{pend.splice(i,1);renderTray();};d.appendChild(x);t.appendChild(d);});}
+$("clip").onclick=()=>$("file").click();
+$("file").onchange=e=>{[...e.target.files].forEach(f=>{if(f.size>10*1048576){setState("",f.name+" is over 10 MB.");return;}pend.push({name:f.name,type:f.type,url:f.type.startsWith("image/")?URL.createObjectURL(f):""});});e.target.value="";renderTray();};
+$("menu").onclick=()=>document.body.classList.toggle("side");$("scrim").onclick=closeSide;$("menu2").onclick=closeSide;$("nc").onclick=newChat;
+loadChats();newChat();
+/* ===== Settings logic ===== */
+const mq=window.matchMedia?matchMedia("(prefers-color-scheme: dark)"):null;
+function saveS(){try{localStorage.setItem("sciya_set",JSON.stringify(S))}catch(e){}}
+function applyS(){
+ const dark=S.theme==="dark"||(S.theme==="auto"&&mq&&mq.matches),h=document.documentElement;
+ h.classList.toggle("dark",dark);h.classList.toggle("calm",!S.motion);
+ h.style.setProperty("--fs",{s:"14px",m:"16px",l:"19px"}[S.size]||"16px");
+ document.querySelectorAll(".sg button").forEach(b=>b.classList.toggle("on",S[b.parentNode.dataset.k]===b.dataset.v));
+ ["voice","sound","motion","save"].forEach(k=>$("s_"+k).checked=!!S[k]);
+ $("s_rate").value=S.rate;$("rv").textContent=Number(S.rate).toFixed(1)+"×";
+}
+document.querySelectorAll(".sg button").forEach(b=>b.onclick=()=>{S[b.parentNode.dataset.k]=b.dataset.v;saveS();applyS();});
+["voice","sound","motion","save"].forEach(k=>$("s_"+k).onchange=e=>{S[k]=e.target.checked;saveS();applyS();
+ if(k==="voice"&&!S.voice){try{speechSynthesis.cancel()}catch(x){}setState("","");}
+ if(k==="sound"&&S.sound)cue.on();
+ if(k==="save"&&S.save)saveChats();});
+$("s_rate").oninput=e=>{S.rate=parseFloat(e.target.value);saveS();applyS();};
+$("pv").onclick=()=>{unlock();speak("Hi! I'm Sci-ya. This is how I sound.",null,true);};
+$("setT").onclick=()=>$("set").classList.toggle("open");
+if(mq){try{mq.addEventListener("change",applyS)}catch(e){try{mq.addListener(applyS)}catch(x){}}}
+let clrT=0;
+$("clr").onclick=()=>{const b=$("clr");
+ if(!clrT){b.textContent="Tap again to confirm";clrT=setTimeout(()=>{clrT=0;b.textContent="Clear all chats";},3500);return;}
+ clearTimeout(clrT);clrT=0;b.textContent="Clear all chats";
+ chats=[];try{localStorage.removeItem("sciya_chats")}catch(e){}
+ newChat();setState("","All chats cleared.");setTimeout(()=>{if(st.textContent==="All chats cleared.")setState("","")},2500);};
+$("rst").onclick=()=>{Object.assign(S,DEF);saveS();applyS();setState("","Settings reset.");setTimeout(()=>{if(st.textContent==="Settings reset.")setState("","")},2000);};
+$("ab").textContent="Made by ATLAS";
+applyS();
+
+</script>
+</body>
+</html>
